@@ -1,0 +1,14 @@
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+LOGS_DIR = BASE_DIR / "logs"
+
+ALPACA_API_KEY_ID = "YOUR_ALPACA_API_KEY_ID"
+ALPACA_API_SECRET_KEY = "YOUR_ALPACA_SECRET_KEY"
+ALPACA_API_BASE_URL = "https://paper-api.alpaca.markets"
+
+STRATEGY_LOOKBACK_DAYS = 126
+STRATEGY_TOP_N = 10
+BACKTEST_START = "2019-01-01"
+BACKTEST_END = "2024-12-31"
