@@ -186,21 +186,42 @@ def sleep_until(target: datetime.datetime) -> None:
 # ════════════════════════════════════════════════════════════
 
 def run_rebalance() -> None:
-    """리밸런싱 1회 실행 (장 개장 여부 재확인 포함)."""
+    """리밸런싱 1회 실행.
+
+    실행 순서:
+      1. 장 개장 여부 확인 (공휴일 제외)
+      2. MarketFilter — SPY MA200 기준 장세 판단
+         - BEAR → 전량 매도 후 종료
+         - BULL → 아래 리밸런싱 진행
+      3. trading_executor.run() — TOP 10 팩터 리밸런싱
+    """
     logger.info("━" * 60)
     logger.info("리밸런싱 실행 시작 — %s ET",
                 datetime.datetime.now(tz=ET).strftime("%Y-%m-%d %H:%M:%S"))
     logger.info("━" * 60)
 
-    # 장 개장 여부 재확인 (혹시 오늘 임시 휴장인 경우 대비)
+    # 1. 장 개장 여부 재확인
     if not is_market_open_today():
         logger.warning("오늘은 시장 휴장일 — 실행 건너뜀")
         return
 
     try:
+        # 2. 시장 상태 필터 (BEAR 이면 청산 후 조기 종료)
+        from alpaca_quant.core.trading_executor import AlpacaAPI
+        from alpaca_quant.core.market_filter import MarketFilter
+
+        api = AlpacaAPI.from_env()
+        mf = MarketFilter(api)
+
+        if not mf.check_and_act():
+            logger.warning("하락장 — 리밸런싱 건너뜀 (현금 보유)")
+            return
+
+        # 3. 상승장 → TOP 10 리밸런싱 실행
         from alpaca_quant.core.trading_executor import run
         run()
         logger.info("리밸런싱 완료")
+
     except Exception as exc:
         logger.error("리밸런싱 중 오류 발생: %s", exc, exc_info=True)
 
